@@ -1,0 +1,36 @@
+name: frontend
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Install locked dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Report dependency audit
+        working-directory: frontend
+        run: |
+          npm audit --json > /tmp/shopbot-npm-audit.json || true
+          node -e "const a=require('/tmp/shopbot-npm-audit.json'); const v=a.vulnerabilities??{}; console.log(JSON.stringify({metadata:a.metadata?.vulnerabilities,packages:Object.entries(v).map(([name,item])=>({name,severity:item.severity,isDirect:item.isDirect,range:item.range,fixAvailable:item.fixAvailable,via:item.via.map(x=>typeof x==='string'?x:{title:x.title,url:x.url,range:x.range})}))},null,2))"
+          npm audit --audit-level=moderate
+
+      - name: Run frontend tests
+        working-directory: frontend
+        run: npm test -- --run
+
+      - name: Build production frontend
+        working-directory: frontend
+        run: npm run build
