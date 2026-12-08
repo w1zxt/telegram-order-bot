@@ -147,6 +147,9 @@ def build_router(db: StoreDB, settings: Settings) -> Router:
 
     @router.message(Checkout.phone)
     async def checkout_phone(message: Message, state: FSMContext) -> None:
+        if message.contact and message.contact.user_id not in (None, message.from_user.id):
+            await message.answer("Please share your own phone number or type it manually.")
+            return
         phone = message.contact.phone_number if message.contact else (message.text or "").strip()
         if len(phone) < 5 or len(phone) > 40:
             await message.answer("Please send a valid phone number or use the share button.")
