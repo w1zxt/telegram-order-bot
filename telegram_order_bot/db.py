@@ -3,7 +3,8 @@ from __future__ import annotations
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Iterator
+from collections.abc import Iterator
+from typing import Any
 
 
 class StoreDB:
@@ -35,7 +36,9 @@ class StoreDB:
                     name TEXT NOT NULL,
                     description TEXT NOT NULL DEFAULT '',
                     price_minor INTEGER NOT NULL CHECK(price_minor > 0),
-                    active INTEGER NOT NULL DEFAULT 1
+                    active INTEGER NOT NULL DEFAULT 1,
+                    category TEXT NOT NULL DEFAULT '',
+                    image_url TEXT
                 );
                 CREATE TABLE IF NOT EXISTS cart_items (
                     user_id INTEGER NOT NULL,
@@ -64,6 +67,13 @@ class StoreDB:
                 );
                 """
             )
+            columns = {
+                row["name"] for row in connection.execute("PRAGMA table_info(products)").fetchall()
+            }
+            if "category" not in columns:
+                connection.execute("ALTER TABLE products ADD COLUMN category TEXT NOT NULL DEFAULT ''")
+            if "image_url" not in columns:
+                connection.execute("ALTER TABLE products ADD COLUMN image_url TEXT")
 
     def seed_products(self) -> None:
         with self._connection() as connection:
@@ -71,46 +81,113 @@ class StoreDB:
             if count:
                 return
             connection.executemany(
-                "INSERT INTO products(name, description, price_minor) VALUES (?, ?, ?)",
+                "INSERT INTO products(name, description, price_minor, category) VALUES (?, ?, ?, ?)",
                 [
-                    ("Starter pack", "A sample item. Replace it with your own product.", 49900),
-                    ("Premium pack", "A second sample item for testing the cart.", 99900),
-                    ("Consultation", "A sample service with manual order confirmation.", 150000),
+                    (
+                        "Кофейный набор",
+                        "Всё для спокойного утра: чашка, дрип-пакеты и открытка",
+                        129000,
+                        "Наборы",
+                    ),
+                    (
+                        "Термокружка",
+                        "Держит тепло и помещается в сумку на каждый день",
+                        89000,
+                        "Аксессуары",
+                    ),
+                    (
+                        "Ежедневник",
+                        "Недатированные страницы для планов и заметок",
+                        65000,
+                        "Канцелярия",
+                    ),
+                    (
+                        "Холщовая сумка",
+                        "Плотный хлопок, длинные ручки и простой силуэт",
+                        79000,
+                        "Аксессуары",
+                    ),
+                    (
+                        "Свеча «Тихий вечер»",
+                        "Мягкий аромат дерева и ванили",
+                        54000,
+                        "Для дома",
+                    ),
+                    (
+                        "Набор открыток",
+                        "Шесть минималистичных открыток для близких",
+                        32000,
+                        "Канцелярия",
+                    ),
                 ],
             )
 
-    def list_products(self) -> list[dict[str, Any]]:
+    def list_products(
+        self,
+        query: str | None = None,
+        category: str | None = None,
+    ) -> list[dict[str, Any]]:
+        conditions = ["active = 1"]
+        parameters: list[Any] = []
+        if query and query.strip():
+            pattern = f"%{query.strip()}%"
+            conditions.append("(name LIKE ? COLLATE NOCASE OR description LIKE ? COLLATE NOCASE)")
+            parameters.extend([pattern, pattern])
+        if category and category.strip():
+            conditions.append("category = ?")
+            parameters.append(category.strip())
+
         with self._connection() as connection:
             rows = connection.execute(
-                "SELECT id, name, description, price_minor FROM products WHERE active = 1 ORDER BY id"
+                "SELECT id, name, description, price_minor, category, image_url "
+                f"FROM products WHERE {' AND '.join(conditions)} ORDER BY id",
+                parameters,
             ).fetchall()
             return [dict(row) for row in rows]
+
+    def list_categories(self) -> list[str]:
+        with self._connection() as connection:
+            rows = connection.execute(
+                "SELECT DISTINCT category FROM products "
+                "WHERE active = 1 AND category != '' ORDER BY category COLLATE NOCASE"
+            ).fetchall()
+            return [row["category"] for row in rows]
 
     def get_product(self, product_id: int) -> dict[str, Any] | None:
         with self._connection() as connection:
             row = connection.execute(
-                "SELECT id, name, description, price_minor FROM products WHERE id = ? AND active = 1",
+                "SELECT id, name, description, price_minor, category, image_url "
+                "FROM products WHERE id = ? AND active = 1",
                 (product_id,),
             ).fetchone()
             return dict(row) if row else None
 
-    def add_product(self, name: str, price_minor: int, description: str = "") -> int:
+    def add_product(
+        self,
+        name: str,
+        price_minor: int,
+        description: str = "",
+        *,
+        category: str = "",
+        image_url: str | None = None,
+    ) -> int:
         clean_name = name.strip()
         if not clean_name:
-            raise ValueError("Product name cannot be empty.")
+            raise ValueError("Укажите название товара.")
         if price_minor <= 0:
-            raise ValueError("Product price must be greater than zero.")
+            raise ValueError("Цена должна быть больше нуля.")
         with self._connection() as connection:
             cursor = connection.execute(
-                "INSERT INTO products(name, description, price_minor) VALUES (?, ?, ?)",
-                (clean_name, description.strip(), price_minor),
+                "INSERT INTO products(name, description, price_minor, category, image_url) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (clean_name, description.strip(), price_minor, category.strip(), image_url.strip() if image_url else None),
             )
             return int(cursor.lastrowid)
 
     def add_to_cart(self, user_id: int, product_id: int) -> None:
         product = self.get_product(product_id)
         if not product:
-            raise ValueError("This product is no longer available.")
+            raise ValueError("Этот товар больше недоступен.")
         with self._connection() as connection:
             connection.execute(
                 """
@@ -169,6 +246,7 @@ class StoreDB:
         note: str = "",
     ) -> dict[str, Any]:
         with self._connection() as connection:
+            connection.execute("BEGIN IMMEDIATE")
             items = connection.execute(
                 """
                 SELECT p.id, p.name, p.price_minor, c.quantity
@@ -180,7 +258,7 @@ class StoreDB:
                 (user_id,),
             ).fetchall()
             if not items:
-                raise ValueError("Your cart is empty.")
+                raise ValueError("Корзина пуста.")
             total = sum(item["price_minor"] * item["quantity"] for item in items)
             cursor = connection.execute(
                 """
@@ -201,6 +279,10 @@ class StoreDB:
                 ],
             )
             connection.execute("DELETE FROM cart_items WHERE user_id = ?", (user_id,))
+            created_at = connection.execute(
+                "SELECT created_at FROM orders WHERE id = ?",
+                (order_id,),
+            ).fetchone()["created_at"]
             return {
                 "id": order_id,
                 "user_id": user_id,
@@ -208,6 +290,7 @@ class StoreDB:
                 "phone": phone.strip(),
                 "note": note.strip(),
                 "total_minor": total,
+                "created_at": created_at,
                 "items": [dict(item) for item in items],
                 "status": "pending",
             }
@@ -223,10 +306,38 @@ class StoreDB:
             ).fetchall()
             return [dict(row) for row in rows]
 
+    def list_orders_for_user(self, user_id: int) -> list[dict[str, Any]]:
+        with self._connection() as connection:
+            orders = connection.execute(
+                """
+                SELECT id, user_id, username, customer_name, phone, note,
+                       status, total_minor, created_at
+                FROM orders
+                WHERE user_id = ?
+                ORDER BY id DESC
+                """,
+                (user_id,),
+            ).fetchall()
+            result = []
+            for order in orders:
+                item_rows = connection.execute(
+                    """
+                    SELECT product_id, product_name, unit_price_minor, quantity
+                    FROM order_items
+                    WHERE order_id = ?
+                    ORDER BY id
+                    """,
+                    (order["id"],),
+                ).fetchall()
+                item = dict(order)
+                item["items"] = [dict(row) for row in item_rows]
+                result.append(item)
+            return result
+
     def update_order_status(self, order_id: int, status: str) -> dict[str, Any] | None:
         allowed = {"pending", "accepted", "completed", "cancelled"}
         if status not in allowed:
-            raise ValueError(f"Status must be one of: {', '.join(sorted(allowed))}.")
+            raise ValueError(f"Допустимые статусы: {', '.join(sorted(allowed))}.")
         with self._connection() as connection:
             connection.execute(
                 "UPDATE orders SET status = ? WHERE id = ?",

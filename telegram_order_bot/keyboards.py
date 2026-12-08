@@ -1,15 +1,21 @@
 from __future__ import annotations
 
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, ReplyKeyboardMarkup
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, ReplyKeyboardMarkup, WebAppInfo
 
 from .money import format_price
 
 
-def main_menu() -> InlineKeyboardMarkup:
+def main_menu(webapp_url: str | None = None) -> InlineKeyboardMarkup:
+    if webapp_url:
+        return InlineKeyboardMarkup(
+            inline_keyboard=[
+                [InlineKeyboardButton(text="Открыть магазин", web_app=WebAppInfo(url=webapp_url))]
+            ]
+        )
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="🛍 Catalog", callback_data="catalog")],
-            [InlineKeyboardButton(text="🛒 My cart", callback_data="cart")],
+            [InlineKeyboardButton(text="🛍 Каталог", callback_data="catalog")],
+            [InlineKeyboardButton(text="🛒 Корзина", callback_data="cart")],
         ]
     )
 
@@ -24,15 +30,15 @@ def catalog_keyboard(products: list[dict], currency: str) -> InlineKeyboardMarku
         ]
         for item in products
     ]
-    rows.append([InlineKeyboardButton(text="🛒 My cart", callback_data="cart")])
+    rows.append([InlineKeyboardButton(text="🛒 Корзина", callback_data="cart")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def product_keyboard(product_id: int) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="➕ Add to cart", callback_data=f"add:{product_id}")],
-            [InlineKeyboardButton(text="← Catalog", callback_data="catalog")],
+            [InlineKeyboardButton(text="➕ В корзину", callback_data=f"add:{product_id}")],
+            [InlineKeyboardButton(text="← Каталог", callback_data="catalog")],
         ]
     )
 
@@ -48,15 +54,15 @@ def cart_keyboard(items: list[dict]) -> InlineKeyboardMarkup:
             ]
         )
     if items:
-        rows.append([InlineKeyboardButton(text="✅ Checkout", callback_data="checkout")])
-        rows.append([InlineKeyboardButton(text="🗑 Clear cart", callback_data="clear_cart")])
-    rows.append([InlineKeyboardButton(text="← Catalog", callback_data="catalog")])
+        rows.append([InlineKeyboardButton(text="✅ Оформить заказ", callback_data="checkout")])
+        rows.append([InlineKeyboardButton(text="🗑 Очистить корзину", callback_data="clear_cart")])
+    rows.append([InlineKeyboardButton(text="← Каталог", callback_data="catalog")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def phone_request_keyboard() -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(
-        keyboard=[[KeyboardButton(text="Share phone number", request_contact=True)]],
+        keyboard=[[KeyboardButton(text="Поделиться номером", request_contact=True)]],
         resize_keyboard=True,
         one_time_keyboard=True,
     )
