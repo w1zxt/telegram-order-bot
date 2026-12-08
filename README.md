@@ -2,6 +2,8 @@
 
 **A small Telegram storefront with a product catalog, cart and admin order workflow.**
 
+![Telegram Order Bot preview illustration](docs/preview.svg)
+
 Built with Python, aiogram 3 and SQLite. Customers browse products, add items to a cart and submit an order request. Administrators receive order notifications and can update order status from Telegram.
 
 ## Features
