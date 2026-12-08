@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "telegram-order-bot"
+version = "1.0.0"
+description = "Telegram storefront bot with catalog, cart and SQLite order management"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [{ name = "w1zxt" }]
+dependencies = [
+  "aiogram>=3.13,<4",
+  "python-dotenv>=1.0,<2"
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3,<9", "pytest-cov>=6,<7"]
+
+[project.scripts]
+telegram-order-bot = "telegram_order_bot.main:main"
+
+[tool.setuptools.packages.find]
+include = ["telegram_order_bot*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

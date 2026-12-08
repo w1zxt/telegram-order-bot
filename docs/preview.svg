@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560">
+<rect width="1000" height="560" rx="24" fill="#0b1220"/>
+<rect x="28" y="28" width="944" height="504" rx="18" fill="#111c2f" stroke="#29384f"/>
+<text x="64" y="88" fill="#f3f6fb" font-family="Arial,sans-serif" font-size="30" font-weight="700">Telegram Order Bot</text>
+<text x="64" y="122" fill="#9eb0c8" font-family="Arial,sans-serif" font-size="16">Catalog · cart · checkout · admin notifications · preview illustration</text>
+<rect x="64" y="158" width="420" height="330" rx="18" fill="#17283c" stroke="#2e4967"/>
+<text x="96" y="204" fill="#eaf0f8" font-family="Arial,sans-serif" font-size="23" font-weight="700">My Store</text>
+<rect x="92" y="228" width="364" height="76" rx="12" fill="#213951"/>
+<text x="116" y="260" fill="#f3f6fb" font-family="Arial,sans-serif" font-size="17">Starter pack</text>
+<text x="116" y="284" fill="#72dfac" font-family="Arial,sans-serif" font-size="15">499.00 RUB</text>
+<rect x="92" y="320" width="364" height="76" rx="12" fill="#213951"/>
+<text x="116" y="352" fill="#f3f6fb" font-family="Arial,sans-serif" font-size="17">Premium pack</text>
+<text x="116" y="376" fill="#72dfac" font-family="Arial,sans-serif" font-size="15">999.00 RUB</text>
+<rect x="92" y="414" width="364" height="50" rx="12" fill="#16845d"/>
+<text x="274" y="446" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-size="17" font-weight="700">Open cart</text>
+<rect x="526" y="158" width="410" height="330" rx="18" fill="#17283c" stroke="#2e4967"/>
+<text x="560" y="204" fill="#eaf0f8" font-family="Arial,sans-serif" font-size="23" font-weight="700">Admin order</text>
+<text x="560" y="248" fill="#9eb0c8" font-family="Arial,sans-serif" font-size="15">ORDER #1042</text>
+<text x="560" y="282" fill="#f3f6fb" font-family="Arial,sans-serif" font-size="18">2 × Starter pack</text>
+<text x="560" y="314" fill="#72dfac" font-family="Arial,sans-serif" font-size="18">Total: 998.00 RUB</text>
+<rect x="560" y="350" width="342" height="54" rx="10" fill="#203d35"/>
+<text x="584" y="383" fill="#72dfac" font-family="Arial,sans-serif" font-size="16">Status: pending</text>
+<text x="560" y="448" fill="#9eb0c8" font-family="Arial,sans-serif" font-size="14">Manual confirmation · no payment gateway</text>
+</svg>

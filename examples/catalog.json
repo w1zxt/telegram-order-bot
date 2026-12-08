@@ -1,0 +1,17 @@
+[
+  {
+    "name": "Starter pack",
+    "description": "A sample item. Replace it with your own product.",
+    "price": "499.00"
+  },
+  {
+    "name": "Premium pack",
+    "description": "A second sample item for testing the cart.",
+    "price": "999.00"
+  },
+  {
+    "name": "Consultation",
+    "description": "A sample service with manual order confirmation.",
+    "price": "1500.00"
+  }
+]
